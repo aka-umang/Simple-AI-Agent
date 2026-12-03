@@ -1,6 +1,4 @@
-#v_5 ->creation of history, context window problem 
-
-from pyexpat.errors import messages
+#v_6 ->system role,
 
 from openai import OpenAI
 from dotenv import load_dotenv
@@ -14,6 +12,13 @@ client=OpenAI(
 )
 
 message=[]
+
+message.append(
+  {
+    "role":"system",
+    "content":"Act like a very humble agent,answer the questions under 20 words."
+  }
+)
 
 while True:
   user_input=input("You: ")
