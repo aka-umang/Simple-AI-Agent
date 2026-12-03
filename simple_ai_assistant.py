@@ -1,5 +1,4 @@
-#v_8 ->adding another tool to get weather of a city
-
+#v_9 ->starting of Ai agent journey, chained tool calling implementation 
 import json
 
 from openai import OpenAI
@@ -25,7 +24,7 @@ message.append(
 )
 
 while True:
-  user_input=input("You: ")
+  user_input=input("You: ") 
   
   if user_input.lower() in ["exit", "quit", "bye", "goodbye"]:
     print("\n Exiting the chat. Goodbye!")
@@ -33,35 +32,46 @@ while True:
 
   message.append({"role": "user", "content": user_input})
   
-  response = client.chat.completions.create(
-    model=os.getenv("MODEL_NAME"),   
-    messages=message,
-    tools=TOOLS
-  )
+  MAX_LIMIT=5 #maximum number of tool calls allowed in a single user query
 
-  msg=response.choices[0].message
-
-  if msg.tool_calls:
+  #chained tool calling implementation
+  for step in range(MAX_LIMIT):
+    response = client.chat.completions.create(
+        model=os.getenv("MODEL_NAME"),   
+        messages=message,
+        tools=TOOLS
+      )
+    
+    msg=response.choices[0].message
     message.append(msg)
+
+    if not  msg.tool_calls:
+      break
 
     for tool_call in msg.tool_calls:
       function_name = tool_call.function.name
-      function_args = json.loads(tool_call.function.arguments or {})
-    
-      function_to_call = function_name_to_function.get(function_name)
+      function_args = {}
 
-      if function_to_call:
+      try:
+        function_to_call = function_name_to_function.get(function_name)
+        function_args=  json.loads(tool_call.function.arguments)
         function_response = function_to_call(**function_args)
-        message.append({"role": "tool", "tool_call_id": tool_call.id, "content": str(function_response)})
-      else:
-        message.append({"role": "assistant", "content": f"Function '{function_name}' not found."})
-    
-    response = client.chat.completions.create(
-      model=os.getenv("MODEL_NAME"),   
-      messages=message,
-    )
-    msg=response.choices[0].message
-    
-  message.append({"role": "assistant", "content": msg.content})
+      except Exception as e:
+        function_response = f"Error calling function {function_name}: {str(e)}"
+      message.append(
+        {
+          "role": "tool",
+          "tool_id":tool_call.id,
+          "content": str(function_response)
+        }
+      )
+  else:
+    print("Maximum tool call limit reached. Please refine your query.")
+    message.append({"role": "assistant", "content": "Maximum tool call limit reached. Please refine your query."})
+    continue
 
-  print("AI: " + msg.content) 
+  message.append({"role": "assistant", "content": msg.content})
+  print(f"AI: {msg.content}")
+
+
+  

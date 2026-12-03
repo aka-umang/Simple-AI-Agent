@@ -12,6 +12,14 @@ def get_city_weather(city):
     else:
         return f"Could not fetch weather for {city}. Please try again later."
 
+def get_user_city():
+    url="https://ipwho.is"
+    response=requests.get(url,timeout=10)
+    if response.status_code==200:
+        return response.json().get("city")
+    else:
+        return "Could not determine user's city."
+
 TOOLS=[
   {
     "type": "function",
@@ -32,11 +40,20 @@ TOOLS=[
         "required": ["city"]
         }
       }
+  },
+  {
+      "type": "function",
+      "function": {
+          "name": "get_user_city",
+          "description": "Get the user's city based on their IP address",
+          "parameters": {"type": "object","properties": {},"required": []}
+      }
   }
 ]
 
 function_name_to_function = {
   "get_current_time": get_current_time,
-  "get_city_weather": get_city_weather
+  "get_city_weather": get_city_weather,
+  "get_user_city": get_user_city
 }
 
