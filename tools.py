@@ -1,5 +1,7 @@
+from asyncio import log
 from datetime import datetime
 import requests
+import json
 
 def get_current_time():
     return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
@@ -7,18 +9,16 @@ def get_current_time():
 def get_city_weather(city):
     url=f"https://wttr.in/{city}?format=3"
     response=requests.get(url,timeout=10)
-    if response.status_code==200:
-        return response.text
-    else:
-        return f"Could not fetch weather for {city}. Please try again later."
+    response.raise_for_status()  # Raise an exception for HTTP errors
+    return response.text
+    
 
 def get_user_city():
     url="https://ipwho.is"
     response=requests.get(url,timeout=10)
-    if response.status_code==200:
-        return response.json().get("city")
-    else:
-        return "Could not determine user's city."
+    response.raise_for_status() 
+    return response.json().get("city")
+    
 
 TOOLS=[
   {
@@ -57,3 +57,16 @@ function_name_to_function = {
   "get_user_city": get_user_city
 }
 
+def run_tool(tool_call):
+    function_name = tool_call.function.name
+    function_args = {}
+    
+    try:
+      function_to_call = function_name_to_function.get(function_name)
+      function_args=  json.loads(tool_call.function.arguments)
+      log(f"  ⤷ Tool call requested: {function_name} with arguments: {function_args}")
+      function_response = function_to_call(**function_args)
+    except Exception as e:
+            function_response = f"Error calling function {function_name}: {str(e)}"
+    
+    log(f"  ⤷ Tool call response: {function_response}")

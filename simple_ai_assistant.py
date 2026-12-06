@@ -1,11 +1,16 @@
-#v_9 ->starting of Ai agent journey, chained tool calling implementation 
+#v_10 ->Refactoring , maintaining logs 
+
+#standard library import
+import os
 import json
 
+#third-party library imports
 from openai import OpenAI
 from dotenv import load_dotenv
-from tools import function_name_to_function,TOOLS
 
-import os
+#local imports
+from tools import TOOLS,run_tool
+from Utilities.utilities import log
 
 load_dotenv() # searches for a .env file and loads the environment variables from it
 
@@ -24,7 +29,7 @@ message.append(
 )
 
 while True:
-  user_input=input("You: ") 
+  user_input=input("You (🤗): ") 
   
   if user_input.lower() in ["exit", "quit", "bye", "goodbye"]:
     print("\n Exiting the chat. Goodbye!")
@@ -47,17 +52,12 @@ while True:
 
     if not  msg.tool_calls:
       break
+    
+    log(f"Step {step + 1}: Model requested:{len(msg.tool_calls)} tool calls")
 
     for tool_call in msg.tool_calls:
-      function_name = tool_call.function.name
-      function_args = {}
-
-      try:
-        function_to_call = function_name_to_function.get(function_name)
-        function_args=  json.loads(tool_call.function.arguments)
-        function_response = function_to_call(**function_args)
-      except Exception as e:
-        function_response = f"Error calling function {function_name}: {str(e)}"
+      
+      function_response=run_tool(tool_call)
       message.append(
         {
           "role": "tool",
@@ -71,7 +71,4 @@ while True:
     continue
 
   message.append({"role": "assistant", "content": msg.content})
-  print(f"AI: {msg.content}")
-
-
-  
+  print(f"AI (🤖🇦🇮): {msg.content}")
