@@ -1,4 +1,5 @@
-#v_10 ->Refactoring , maintaining logs 
+#v_11 ->LLM streaming
+# no change in this file ->look stream_test.py and stream_tool_test.py
 
 #standard library import
 import os
@@ -10,7 +11,7 @@ from dotenv import load_dotenv
 
 #local imports
 from tools import TOOLS,run_tool
-from Utilities.utilities import log
+
 
 load_dotenv() # searches for a .env file and loads the environment variables from it
 
@@ -24,12 +25,12 @@ message=[]
 message.append(
   {
     "role":"system",
-    "content":"Act like a very humble agent,answer the questions under 20 words."
+    "content":"You are a helpful AI assistant. Use tools when necessary required,Use them to answer user queries effectively, Anwer within 100 words, If you don't know the answer, just say that you don't know, don't try to make up an answer."
   }
 )
 
 while True:
-  user_input=input("You (🤗): ") 
+  user_input=input("🤗 YOU: ") 
   
   if user_input.lower() in ["exit", "quit", "bye", "goodbye"]:
     print("\n Exiting the chat. Goodbye!")
@@ -71,4 +72,4 @@ while True:
     continue
 
   message.append({"role": "assistant", "content": msg.content})
-  print(f"AI (🤖🇦🇮): {msg.content}")
+  print(f"🤖🇦🇮 : {msg.content}")
