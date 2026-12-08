@@ -1,19 +1,92 @@
-#v_11 ->LLM streaming
-# no change in this file ->look stream_test.py and stream_tool_test.py
 
 #standard library import
 import os
 import json
 
 #third-party library imports
+from types import SimpleNamespace
 from openai import OpenAI
 from dotenv import load_dotenv
 
 #local imports
 from tools import TOOLS,run_tool
+from Utilities.utilities import log
+
+load_dotenv() # searches for a .env file and loads the env var. from 
+
+def build_tool_call_payload(call_list):
+  """convert tool_call_list into dictionary type format lsit which our API expects inside assistant message ,,,,In short, Convert to list of dictionary........."""
+
+  """call_list contains list of python objects so we convert it to dictionary so that model can understand it."""
+
+  payload=[] #list of python dictionary
+
+  for tool_call in call_list:
+    tool_call_dict={
+      "id":tool_call.id,
+      "type":"function",
+      "function":{
+          "name":tool_call.function.name,
+          "arguments":tool_call.function.arguments
+      }
+    }
+    payload.append(tool_call_dict)
+  return payload
+
+def stream_chat(message):
+  stream = client.chat.completions.create(
+          model=os.getenv("MODEL_NAME"),   
+          messages=message,
+          tools=TOOLS,
+          stream=True
+        )
+
+  full_response=""
+  calls={}
+  calls_list=[]
+  label_printed=False
+
+  #streaming started
+  try:
+    for chunks in stream:
+        if not chunks.choices:
+          continue
+    
+        delta=chunks.choices[0].delta
+    
+        #for data streaming in the terminal....
+        if delta.content:
+          if not label_printed:
+            label_printed=True
+            print(f"🤖🇦🇮 : ",end="",flush=True)
+    
+          full_response+=delta.content
+          print(delta.content,end="",flush=True)
+    
+        for tc in delta.tool_calls or []:
+          obj=calls.setdefault(tc.index,SimpleNamespace(id=None,function=SimpleNamespace(name="", arguments="")))
+    
+          if tc.id:
+            obj.id=tc.id
+    
+          if tc.function and tc.function.name:
+            obj.function.name+=tc.function.name
+    
+          if tc.function and tc.function.arguments:
+            obj.function.arguments+=tc.function.arguments
+
+  except KeyboardInterrupt:
+    print("\n Stopped by you, as you press {ctrl+c}")
+    calls={}
 
 
-load_dotenv() # searches for a .env file and loads the environment variables from it
+  if label_printed:
+    print()
+
+  for key in sorted(calls): # list of python object is created in order
+    calls_list.append(calls[key])
+    
+  return full_response,calls_list
 
 client=OpenAI(
   base_url=os.getenv("BASE_URL"), 
@@ -25,12 +98,14 @@ message=[]
 message.append(
   {
     "role":"system",
-    "content":"You are a helpful AI assistant. Use tools when necessary required,Use them to answer user queries effectively, Anwer within 100 words, If you don't know the answer, just say that you don't know, don't try to make up an answer."
+    "content":"you are a helpful assistant, you can answer questions related to science,programming logic, or thoughts ,use tools only when necessarily required to answer the query"
   }
 )
 
 while True:
+  print()
   user_input=input("🤗 YOU: ") 
+  print()
   
   if user_input.lower() in ["exit", "quit", "bye", "goodbye"]:
     print("\n Exiting the chat. Goodbye!")
@@ -42,27 +117,28 @@ while True:
 
   #chained tool calling implementation
   for step in range(MAX_LIMIT):
-    response = client.chat.completions.create(
-        model=os.getenv("MODEL_NAME"),   
-        messages=message,
-        tools=TOOLS
-      )
     
-    msg=response.choices[0].message
-    message.append(msg)
+    full_response , call_list =stream_chat(message)
 
-    if not  msg.tool_calls:
+    message.append(
+      {
+        "role":"assistant",
+        "content":full_response,
+        "tool_calls":build_tool_call_payload(call_list) 
+        }
+    )
+    
+    if not call_list:
       break
-    
-    log(f"Step {step + 1}: Model requested:{len(msg.tool_calls)} tool calls")
+ 
+    log(f"Step {step + 1}: Model requested-{len(call_list)} tool calls")
 
-    for tool_call in msg.tool_calls:
-      
-      function_response=run_tool(tool_call)
+    for tool_call in call_list:
+      function_response=run_tool(tool_call) #take python object 
       message.append(
         {
           "role": "tool",
-          "tool_id":tool_call.id,
+          "tool_call_id":tool_call.id,
           "content": str(function_response)
         }
       )
@@ -70,6 +146,3 @@ while True:
     print("Maximum tool call limit reached. Please refine your query.")
     message.append({"role": "assistant", "content": "Maximum tool call limit reached. Please refine your query."})
     continue
-
-  message.append({"role": "assistant", "content": msg.content})
-  print(f"🤖🇦🇮 : {msg.content}")

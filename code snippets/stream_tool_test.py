@@ -41,9 +41,26 @@ for chunks in stream:
       obj.function.name+=tc.function.name
 
     if tc.function and tc.function.arguments:
-          obj.function.arguments+=tc.function.arguments
+      obj.function.arguments+=tc.function.arguments
 
 for key in sorted(calls):
   calls_list.append(calls[key])
 
 
+
+#  tool_calls=[
+#         ChatCompletionMessageFunctionToolCall(
+#             id="call_ycngd6qz",
+#             function=Function(arguments='{"city":"Lucknow"}',
+#                               name="get_city_weather"),
+#             type="function",
+#             index=0,
+#         ),
+#         ChatCompletionMessageFunctionToolCall(
+#             id="call_vj27nk90",
+#             function=Function(arguments='{"city":"Delhi"}',       
+#                               name="get_city_weather"),
+#             type="function",
+#             index=1,
+#         ),
+#     ],

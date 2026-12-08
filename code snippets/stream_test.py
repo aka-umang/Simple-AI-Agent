@@ -21,10 +21,15 @@ stream = client.chat.completions.create(
   stream=True
 )
 
+full_response=""
+
 for chunks in stream:
-  if not chunks.choices:
+  if not chunks.choices: #some server responses may not have choices.
     continue
   
   content=chunks.choices[0].delta.content
   if content:
     print(content, end="", flush=True)
+    full_response += content
+  
+  

@@ -70,3 +70,5 @@ def run_tool(tool_call):
             function_response = f"Error calling function {function_name}: {str(e)}"
     
     log(f"  ⤷ Tool call response: {function_response}")
+    
+    return function_response
