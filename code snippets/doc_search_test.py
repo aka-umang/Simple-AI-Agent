@@ -15,7 +15,7 @@ EMBED_MODEL=os.getenv("EMBED_MODEL")
 
 def get_embedding(text):
   response=client.embeddings.create(
-    model="nomic-embed-text",
+    model=EMBED_MODEL,
     input=text
   )
   return response.data[0].embedding
