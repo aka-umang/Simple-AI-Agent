@@ -31,5 +31,34 @@ for chunks in stream:
   if content:
     print(content, end="", flush=True)
     full_response += content
-  
-  
+
+
+# ......This is how chunks look like...... 
+
+# ChatCompletionChunk(
+#     id="chatcmpl-5UZQH3CCHLIZJGHS7SK4F5SWQ7",
+#     choices=[
+#         Choice(
+#             delta=ChoiceDelta(
+#                 audio=None,
+#                 content="",
+#                 function_call=None,
+#                 refusal=None,
+#                 role="assistant",
+#                 tool_calls=None,
+#                 reasoning="Okay",
+#             ),
+#             index=0,
+#             finish_reason=None,
+#             logprobs=None,
+#         )
+#     ],
+#     created=1797595979,
+#     model="qwen3:4b",
+#     object="chat.completion.chunk",
+#     moderation=None,
+#     obfuscation=None,
+#     service_tier=None,
+#     system_fingerprint="fp_ollama",
+#     usage=None,
+# )

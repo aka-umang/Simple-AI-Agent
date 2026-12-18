@@ -2,6 +2,7 @@ from Utilities.utilities import log
 from datetime import datetime
 import requests
 import json
+from rag import search
 
 def get_current_time():
     return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
@@ -11,7 +12,6 @@ def get_city_weather(city):
     response=requests.get(url,timeout=10)
     response.raise_for_status()  # Raise an exception for HTTP errors
     return response.text
-    
 
 def get_user_city():
     url="https://ipwho.is"
@@ -19,6 +19,24 @@ def get_user_city():
     response.raise_for_status() 
     return response.json().get("city")
     
+def search_knowledge_base(query):
+  result=search(query,2)
+
+  blocks=[]
+  log(f"knowledge base search for {query}")
+  
+  blocks = []
+  for r in result:
+    log(f"  {r['score']:.2f} - {r['source']} #{r['chunk_id']}")
+    sourceFileName = r['source']
+    chunkId        = r['chunk_id']
+    chunkText      = r['text']
+
+    header = f"[{sourceFileName} #{chunkId}]"
+    block  = f"{header}\n{chunkText}"
+    blocks.append(block)
+
+  return "\n\n".join(blocks)
 
 TOOLS=[
   {
@@ -48,13 +66,33 @@ TOOLS=[
           "description": "Get the user's city based on their IP address",
           "parameters": {"type": "object","properties": {},"required": []}
       }
-  }
+  },
+  {
+    "type": "function",
+    "function": {
+        "name": "search_knowledge_base",
+        "description": "Searches the Zorvex Technologies company knowledge base: leave, medical, HR, hiring, tech, incident "
+        "reports and travel expense policies. Use it for any question about company policies or documents. "
+        "Returns the most relevant passages with their source.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "query": {
+                    "type": "string",
+                    "description": "The user's question, rewritten as a short, self-contained search query.",
+                }
+            },
+            "required": ["query"],
+        },
+    },
+  },
 ]
 
 function_name_to_function = {
   "get_current_time": get_current_time,
   "get_city_weather": get_city_weather,
-  "get_user_city": get_user_city
+  "get_user_city": get_user_city,
+  "search_knowledge_base":search_knowledge_base
 }
 
 def run_tool(tool_call):
